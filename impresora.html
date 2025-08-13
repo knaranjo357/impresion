@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Demo impresión POS (80mm)</title>
+  <style>
+    /* -------------------------------
+       DEMO IMPRESIÓN PARA TICKET 80mm
+       - Imprime con window.print()
+       - Optimizado para rollo térmico 80mm
+       - Funciona con cualquier impresora elegida en el diálogo
+       ------------------------------- */
+
+    :root {
+      --ticket-width: 80mm; /* Cambia a 58mm si tu rollo es de 58mm */
+      --radius: 16px;
+      --bg: #f4f4f5;
+      --ink: #111;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--mono);
+      line-height: 1.35;
+    }
+
+    .wrap {
+      max-width: 480px;
+      margin: 32px auto;
+      padding: 16px;
+    }
+
+    .card {
+      background: white;
+      border-radius: var(--radius);
+      box-shadow: 0 10px 30px rgba(0,0,0,.08);
+      padding: 18px;
+    }
+
+    h1 { font-size: 18px; margin: 0 0 8px; }
+    p  { margin: 8px 0 16px; font-size: 14px; color: #444; }
+
+    .btn {
+      appearance: none;
+      border: 0;
+      padding: 12px 16px;
+      border-radius: 12px;
+      background: #111;
+      color: white;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform .04s ease;
+    }
+    .btn:active { transform: translateY(1px); }
+
+    .print-area { margin-top: 16px; display: grid; place-items: start; }
+
+    .ticket {
+      width: var(--ticket-width);
+      background: white;
+      color: black;
+      padding: 12px;
+      border: 1px dashed rgba(0,0,0,.2);
+      border-radius: 8px;
+      page-break-inside: avoid;
+    }
+
+    .center { text-align: center; }
+    .small  { font-size: 12px; }
+    .muted  { color: #555; }
+
+    .row { display: flex; justify-content: space-between; gap: 8px; margin: 6px 0; }
+    .row span:last-child { text-align: right; min-width: 60px; }
+
+    hr { border: 0; border-top: 1px dashed #000; margin: 8px 0; }
+
+    .total { font-weight: 800; font-size: 16px; }
+    .thanks { margin-top: 10px; }
+
+    .note { font-size: 12px; color: #444; margin: 10px 0 0; }
+
+    /* Vista de impresión */
+    @media print {
+      body { background: white; }
+      .no-print { display: none !important; }
+      .wrap { margin: 0; padding: 0; }
+      .card { box-shadow: none; border-radius: 0; padding: 0; }
+      .print-area { margin: 0; }
+      .ticket { border: 0; border-radius: 0; }
+
+      /* Define tamaño exacto del papel y sin márgenes */
+      @page { size: var(--ticket-width) auto; margin: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>Demo impresión POS (80&nbsp;mm)</h1>
+      <p>
+        Este ejemplo imprime el ticket con <code>window.print()</code> y CSS para rollo térmico.
+        Selecciona tu impresora POS en el diálogo de impresión.
+      </p>
+
+      <button id="printBtn" class="btn no-print">🖨️ Imprimir</button>
+
+      <div class="print-area" aria-label="Área de impresión">
+        <div id="ticket" class="ticket" role="document" aria-label="Recibo">
+          <div class="center">
+            <strong>RESTAURANTE XYZ</strong><br/>
+            NIT 900.123.456-7<br/>
+            Calle 123 #45-67<br/>
+            Tel: 300 123 4567
+          </div>
+
+          <hr/>
+          <div class="row small"><span>Fecha</span> <span id="date"></span></div>
+          <div class="row small"><span>Pedido</span> <span>#A-1023</span></div>
+          <div class="row small"><span>Cajero</span> <span>Kevin</span></div>
+
+          <hr/>
+          <div class="row"><span>Almuerzo de res</span>   <span>$14.000</span></div>
+          <div class="row"><span>Domicilio</span>        <span>$7.000</span></div>
+
+          <hr/>
+          <div class="row total"><span>Total</span> <span>$21.000</span></div>
+
+          <hr/>
+          <div class="center small thanks">¡Gracias por tu compra!</div>
+          <div class="center small muted">Conserva este recibo para reclamaciones</div>
+        </div>
+      </div>
+
+      <p class="note no-print">
+        Consejos: en el diálogo de impresión elige tu impresora térmica, 
+        desactiva encabezados/pies del navegador, márgenes en <em>Sin márgenes</em> (o 0), 
+        papel <em>80mm</em> y escala 100%.
+      </p>
+
+      <details class="no-print" style="margin-top: 8px;">
+        <summary><strong>Notas técnicas (opcional)</strong></summary>
+        <ul class="small muted">
+          <li>Los navegadores no permiten enviar ESC/POS crudo a <code>IP:9100</code> directamente con sólo HTML/JS por seguridad.</li>
+          <li>Este ejemplo usa el flujo estándar: abre el diálogo del sistema y manda a la impresora seleccionada.</li>
+          <li>Para impresión silenciosa (sin diálogo) puedes lanzar Chrome con <code>--kiosk-printing</code> o usar un puente como QZ Tray / un microservicio local.</li>
+        </ul>
+      </details>
+    </div>
+  </div>
+
+  <script>
+    // Fecha legible en el ticket
+    const dateEl = document.getElementById('date');
+    const now = new Date();
+    const pad = n => String(n).padStart(2,'0');
+    dateEl.textContent = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+
+    // Botón de impresión
+    document.getElementById('printBtn').addEventListener('click', () => {
+      // TIP: Si usas Chrome en modo kiosco con --kiosk-printing, esto imprime sin diálogo
+      window.print();
+    });
+  </script>
+</body>
+</html>
